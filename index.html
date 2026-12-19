@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light" data-lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المعمل الافتراضي للموائع المتقدمة — Advanced Fluid Lab</title>
+<style>
+  :root{
+    --page:#FBFAF9; --card:#FFFFFF; --ink:#15171B; --muted:#5B5F66; --line:#DCD5CF;
+    --accent:#8C1D2C; --accent-soft:#F3E7E8; --cool:#0E6B6E; --shadow:0 1px 2px rgba(16,18,22,.06),0 8px 24px rgba(16,18,22,.06);
+  }
+  [data-theme="dark"]{
+    --page:#0E1013; --card:#171A1E; --ink:#ECEDEF; --muted:#9AA0A8; --line:#262B31;
+    --accent:#E4737F; --accent-soft:#2A1A1E; --cool:#4FC7C9; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--page);color:var(--ink);font-family:"Noto Sans Arabic","Raleway",system-ui,sans-serif;
+       -webkit-font-smoothing:antialiased;transition:background .2s ease,color .2s ease}
+  .wrap{max-width:1080px;margin:0 auto;padding:16px 16px 40px}
+  header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .brand h1{font-family:"Noto Kufi Arabic","Raleway",sans-serif;font-size:20px;line-height:1.25}
+  .brand p{color:var(--muted);font-size:13px;margin-top:2px}
+  .toggles{display:flex;gap:8px;flex-shrink:0}
+  button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:999px;
+         padding:8px 14px;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+  button:active{transform:scale(.97)}
+  button[aria-pressed="true"]{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+  .tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{white-space:nowrap;border-radius:999px;padding:9px 15px;font-size:14px;background:var(--card);border:1px solid var(--line)}
+  .tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  .grid{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
+  @media (max-width:820px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px}
+  canvas{width:100%;height:auto;display:block;border-radius:10px}
+  .controls{display:flex;flex-direction:column;gap:12px}
+  .ctl label{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:6px}
+  .ctl label b{color:var(--ink);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--accent);height:22px}
+  .readouts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+  .ro{background:var(--page);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+  .ro span{display:block;font-size:11.5px;color:var(--muted);margin-bottom:2px}
+  .ro b{font-size:16px;font-variant-numeric:tabular-nums;display:block;text-align:start}
+  .eq{margin-top:12px;padding:11px 13px;border-radius:10px;background:var(--page);border:1px solid var(--line);
+      font-family:"Raleway",ui-monospace,monospace;font-size:13.5px;color:var(--muted);direction:ltr;text-align:left;overflow-x:auto}
+  .note{margin-top:10px;font-size:13px;color:var(--muted);line-height:1.5}
+  footer{margin-top:18px;font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between}
+  .pill{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:3px 10px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1 id="labTitle">المعمل الافتراضي للموائع المتقدمة</h1>
+      <p id="labSub">كلية الهندسة — جامعة المنصورة الجديدة · Advanced Fluid</p>
+    </div>
+    <div class="toggles">
+      <button id="themeBtn" title="theme">◐</button>
+      <button id="langBtn" title="language">EN</button>
+    </div>
+  </header>
+
+  <div class="tabs" id="tabs" role="tablist"></div>
+
+  <div class="grid">
+    <div class="card"><canvas id="cv" width="900" height="560"></canvas></div>
+    <div class="card">
+      <div class="controls" id="controls"></div>
+      <div class="readouts" id="readouts"></div>
+      <div class="eq" id="eq"></div>
+      <div class="note" id="note"></div>
+    </div>
+  </div>
+
+  <footer>
+    <div id="footLeft">إشراف: د. رمضان جاد · المعيد: م. مصطفى محمد</div>
+    <div id="footRight">Faculty of Engineering — New Mansoura University</div>
+  </footer>
+</div>
+
+<script>
+const T = {
+  ar: {
+    title:"المعمل الافتراضي للموائع المتقدمة",
+    sub:"كلية الهندسة — جامعة المنصورة الجديدة · Advanced Fluid",
+    footL:"إشراف: د. رمضان جاد · المعيد: م. مصطفى محمد",
+    footR:"Faculty of Engineering — New Mansoura University",
+    exps:["فنتوري / برنولي","احتكاك الأنابيب","تفريغ الخزان","نقطة تشغيل المضخة","الطبقة الحدية"],
+    eq:["A₁V₁ = A₂V₂ ، p₁ + ½ρV₁² = p₂ + ½ρV₂²","h_f = f · (L/D) · V²/2g ، 1/√f = −2 log₁₀(ε/3.7D + 2.51/Re√f)","V = C_d √(2gh) ، t = (A_t / C_d A_o) √(2h₀/g)","H = H₀ − aQ²  و  H = H_s + bQ²  ⇒  Q* = √((H₀−H_s)/(a+b))","δ = 5x/√Re_x  أو  δ = 0.37x/Re_x^{1/5} ، Re_x = ρUx/μ"],
+    notes:[
+      "لاحظ أن تضييق المقطع يرفع السرعة ويخفض الضغط — وفرق الضغط يقاس بفرق ارتفاع عمود السائل.",
+      "زد الخشونة أو التصرف وشاهد رقم رينولدز يعبر ٢٣٠٠ ثم معامل الاحتكاك يستقر عند قيمته المضطربة.",
+      "نصف قطر الفتحة يحدد زمن التفريغ: الزمن يتناسب مع مساحة الخزان على مساحة الفتحة.",
+      "نقطة التشغيل هي تقاطع منحنى المضخة مع منحنى الشبكة؛ حرّك المقاومة وشاهد التصرف يتحرك.",
+      "الطبقة الحدية ترفع سمكها مع المسافة، وتتحول إلى مضطربة عند رقم رينولدز الحرج."
+    ],
+    inputs:{D1:"قطر الابتدائي",D2:"قطر الخانق",Q:"التصرف",rho:"الكثافة",D:"قطر الأنبوب",L:"الطول",eps:"الخشونة",mu:"اللزوجة",Dt:"قطر الخزان",Do:"قطر الفتحة",h0:"الارتفاع الابتدائي",Cd:"معامل التصريف",H0:"الضاغط عند الصفر",a:"معامل منحنى المضخة",Hs:"الارتفاع الساكن",b:"معامل الشبكة",U:"سرعة السريان",x:"المسافة من الحرف"},
+    out:{V1:"سرعة الابتدائي",V2:"سرعة الخانق",dp:"فرق الضغط",V:"السرعة",Re:"رقم رينولدز",f:"معامل الاحتكاك",hf:"الفقد",power:"القدرة",t:"زمن التفريغ",Qop:"تصرف التشغيل",Hop:"الضاغط",eta:"الكفاءة",delta:"سمك الطبقة",Cf:"معامل السحب الموضعي",regime:"النظام"}
+  },
+  en: {
+    title:"Advanced Fluid — Virtual Lab",
+    sub:"Faculty of Engineering — New Mansoura University",
+    footL:"Supervisor: Dr. Ramadan Gad · TA: Eng. Mostafa Mohamed",
+    footR:"Faculty of Engineering — New Mansoura University",
+    exps:["Venturi / Bernoulli","Pipe friction","Tank draining","Pump operating point","Boundary layer"],
+    eq:["A₁V₁ = A₂V₂ , p₁ + ½ρV₁² = p₂ + ½ρV₂²","h_f = f · (L/D) · V²/2g , 1/√f = −2 log₁₀(ε/3.7D + 2.51/Re√f)","V = C_d √(2gh) , t = (A_t / C_d A_o) √(2h₀/g)","H = H₀ − aQ² and H = H_s + bQ² ⇒ Q* = √((H₀−H_s)/(a+b))","δ = 5x/√Re_x or δ = 0.37x/Re_x^{1/5} , Re_x = ρUx/μ"],
+    notes:[
+      "Watch the throat raise the velocity and drop the pressure; the manometer shows the drop as a column height.",
+      "Raise roughness or flow rate and watch Reynolds pass 2300, then the friction factor settle at its turbulent value.",
+      "Orifice size sets drain time: the time scales with tank area over orifice area.",
+      "The operating point is where the pump curve meets the system curve; change the resistance and watch flow move.",
+      "The boundary layer thickens downstream and turns turbulent at the critical Reynolds number."
+    ],
+    inputs:{D1:"Inlet diameter",D2:"Throat diameter",Q:"Flow rate",rho:"Density",D:"Pipe diameter",L:"Length",eps:"Roughness",mu:"Viscosity",Dt:"Tank diameter",Do:"Orifice diameter",h0:"Initial head",Cd:"Discharge coeff.",H0:"Shut-off head",a:"Pump curve coeff.",Hs:"Static head",b:"System coeff.",U:"Free-stream speed",x:"Distance from leading edge"},
+    out:{V1:"Inlet velocity",V2:"Throat velocity",dp:"Pressure drop",V:"Velocity",Re:"Reynolds",f:"Friction factor",hf:"Head loss",power:"Power",t:"Drain time",Qop:"Operating flow",Hop:"Head",eta:"Efficiency",delta:"Layer thickness",Cf:"Local skin friction",regime:"Regime"}
+  }
+};
+
+const g = 9.81;
+const state = { exp:0, theme:'light', lang:'ar', v:{} };
+const fmt = (x,d=2)=> (Math.abs(x)>=1e5||(Math.abs(x)<1e-2&&x!==0)) ? x.toExponential(2) : x.toFixed(d);
+
+/* ---------- physics ---------- */
+function venturi(p){
+  const A1=Math.PI*p.D1*p.D1/4, A2=Math.PI*p.D2*p.D2/4;
+  const V1=p.Q/A1, V2=p.Q/A2;
+  const dp=0.5*p.rho*(V2*V2-V1*V1);
+  return {A1,A2,V1,V2,dp};
+}
+function colebrook(Re,rel){
+  let f=0.25/Math.pow(Math.log10(rel/3.7+5.74/Math.pow(Re,0.9)),2);
+  for(let i=0;i<8;i++){
+    const g1=1/Math.sqrt(f)+2*Math.log10(rel/3.7+2.51/(Re*Math.sqrt(f)));
+    const f2=f*1.0001;
+    const g2=1/Math.sqrt(f2)+2*Math.log10(rel/3.7+2.51/(Re*Math.sqrt(f2)));
+    f=f-g1*(f2-f)/(g2-g1);
+    if(!isFinite(f)||f<=0){f=0.02;break;}
+  }
+  return f;
+}
+function friction(p){
+  const A=Math.PI*p.D*p.D/4, V=p.Q/A;
+  const Re=p.rho*V*p.D/p.mu;
+  const rel=(p.eps/1000)/p.D;
+  const f = Re<2300 ? 64/Math.max(Re,1e-6) : colebrook(Re,rel);
+  const hf=f*(p.L/p.D)*V*V/(2*g);
+  const dp=f*(p.L/p.D)*(p.rho*V*V/2);
+  return {A,V,Re,f,hf,dp,power:p.rho*g*p.Q*hf};
+}
+function tank(p){
+  const At=Math.PI*p.Dt*p.Dt/4, Ao=Math.PI*p.Do*p.Do/4;
+  const V=p.Cd*Math.sqrt(2*g*p.h0), Q=Ao*V;
+  const t=(At/(p.Cd*Ao))*Math.sqrt(2*p.h0/g);
+  return {At,Ao,V,Q,t};
+}
+function pump(p){
+  const Qs=Math.sqrt(Math.max(p.H0-p.Hs,0)/(p.a+p.b));
+  const H=p.H0-p.a*Qs*Qs;
+  const eta=0.72*(1-Math.pow((Qs*0.55-Qs)/Math.max(Qs,1e-9),2));
+  const Phyd=1000*g*Qs*H;
+  return {Qs,H,eta:Math.max(0.05,Math.min(0.85,eta)),Phyd,Pshaft:Phyd/Math.max(eta,0.05)};
+}
+function bl(p){
+  const Rex=p.rho*p.U*p.x/p.mu;
+  const turb=Rex>=5e5;
+  const delta= turb ? 0.37*p.x/Math.pow(Rex,0.2) : 5*p.x/Math.sqrt(Math.max(Rex,1e-6));
+  const Cf= turb ? 0.0592/Math.pow(Rex,0.2) : 0.664/Math.sqrt(Math.max(Rex,1e-6));
+  return {Rex,delta,Cf,turb};
+}
+
+/* ---------- experiment definitions ---------- */
+const EXPS = [
+  { key:'venturi', defaults:{D1:0.10,D2:0.05,Q:0.012,rho:1000},
+    sliders:[['D1',0.04,0.25,0.005],['D2',0.015,0.12,0.0025],['Q',0.001,0.05,0.001],['rho',800,1200,10]],
+    compute:venturi, outs:[['V1','m/s'],['V2','m/s'],['dp','Pa']], draw:drawVenturi },
+  { key:'friction', defaults:{D:0.05,L:30,Q:0.004,eps:0.15,rho:1000,mu:0.001},
+    sliders:[['D',0.01,0.2,0.005],['L',1,200,1],['Q',0.0002,0.03,0.0002],['eps',0,2,0.01],['mu',0.0004,0.004,0.0001]],
+    compute:friction, outs:[['V','m/s'],['Re',''],['f',''],['hf','m'],['power','W']], draw:drawPipe },
+  { key:'tank', defaults:{Dt:0.6,Do:0.03,h0:0.8,Cd:0.62},
+    sliders:[['Dt',0.2,2,0.05],['Do',0.005,0.12,0.0025],['h0',0.1,2,0.05],['Cd',0.5,0.98,0.01]],
+    compute:tank, outs:[['V','m/s'],['t','s']], draw:drawTank },
+  { key:'pump', defaults:{H0:40,a:0.02,Hs:10,b:0.008},
+    sliders:[['H0',15,80,1],['a',0.002,0.06,0.001],['Hs',0,30,1],['b',0.001,0.03,0.001]],
+    compute:pump, outs:[['Qop','m³/s'],['Hop','m'],['eta',''],['Pshaft','kW']], draw:drawPump },
+  { key:'bl', defaults:{U:12,x:0.6,rho:1.2,mu:1.8e-5},
+    sliders:[['U',1,80,0.5],['x',0.05,3,0.05],['rho',0.9,1.4,0.01],['mu',1e-5,4e-5,1e-6]],
+    compute:bl, outs:[['Rex',''],['delta','mm'],['Cf',''],['regime','']], draw:drawBL }
+];
+
+/* ---------- canvas helpers ---------- */
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+function colors(){
+  const s=getComputedStyle(document.body);
+  return {ink:s.getPropertyValue('--ink').trim(), muted:s.getPropertyValue('--muted').trim(),
+          line:s.getPropertyValue('--line').trim(), accent:s.getPropertyValue('--accent').trim(),
+          card:s.getPropertyValue('--card').trim(), cool:s.getPropertyValue('--cool').trim()};
+}
+function grid(c){ const w=cv.width,h=cv.height; ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle=c.line; ctx.lineWidth=1;
+  for(let x=40;x<w;x+=40){ctx.globalAlpha=.35;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+  for(let y=40;y<h;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+  ctx.globalAlpha=1;
+}
+let phase=0;
+function arrow(x1,y1,x2,y2,c){
+  ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  const a=Math.atan2(y2-y1,x2-x1);
+  ctx.beginPath();ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-10*Math.cos(a-0.4),y2-10*Math.sin(a-0.4));
+  ctx.lineTo(x2-10*Math.cos(a+0.4),y2-10*Math.sin(a+0.4));
+  ctx.closePath();ctx.fill();
+}
+
+function drawVenturi(p,r,c){
+  const w=cv.width,h=cv.height, cy=h*0.46;
+  const x0=70, x1=w-70, xm=(x0+x1)/2;
+  const rmax=Math.min(h*0.30, 150);
+  const k=p.D2/p.D1;                    // contraction ratio
+  const r1=rmax, r2=rmax*k;
+  const tw=Math.min(150,(x1-x0)*0.18);  // throat half-length
+  ctx.fillStyle=c.card; ctx.strokeStyle=c.line; ctx.lineWidth=2.5;
+  ctx.beginPath();
+  ctx.moveTo(x0,cy-r1);
+  ctx.lineTo(xm-tw*1.6,cy-r1);
+  ctx.bezierCurveTo(xm-tw*0.5,cy-r1, xm-tw*0.55,cy-r2, xm-tw*0.35,cy-r2);
+  ctx.lineTo(xm+tw*0.35,cy-r2);
+  ctx.bezierCurveTo(xm+tw*0.55,cy-r2, xm+tw*0.5,cy-r1, xm+tw*1.6,cy-r1);
+  ctx.lineTo(x1,cy-r1);
+  ctx.lineTo(x1,cy+r1);
+  ctx.lineTo(xm+tw*1.6,cy+r1);
+  ctx.bezierCurveTo(xm+tw*0.5,cy+r1, xm+tw*0.55,cy+r2, xm+tw*0.35,cy+r2);
+  ctx.lineTo(xm-tw*0.35,cy+r2);
+  ctx.bezierCurveTo(xm-tw*0.55,cy+r2, xm-tw*0.5,cy+r1, xm-tw*1.6,cy+r1);
+  ctx.lineTo(x0,cy+r1);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // flow particles, faster in the throat
+  const base=Math.min(1.6, 0.5+(r.V1||0)*0.25), boost=Math.min(3.2, base*(p.D1/Math.max(p.D2,1e-6))*0.25);
+  ctx.fillStyle=c.cool;
+  for(let i=0;i<30;i++){
+    let t=((i/30)+phase*(0.4+base))%1;
+    const x=x0+t*(x1-x0);
+    let half=r1;
+    if(x>xm-tw*1.6 && x<xm-tw*0.3) half=r1+(r2-r1)*(x-(xm-tw*1.6))/(tw*1.3);
+    else if(x>=xm-tw*0.3 && x<=xm+tw*0.3) half=r2;
+    else if(x>xm+tw*0.3 && x<xm+tw*1.6) half=r2+(r1-r2)*(x-(xm+tw*0.3))/(tw*1.3);
+    const y=cy + Math.sin(i*2.3)*half*0.62;
+    ctx.beginPath();ctx.arc(x,y,3.4,0,7);ctx.fill();
+  }
+  // pressure taps + manometer columns
+  const hcol=Math.max(0,Math.min(rmax*1.15,(r.dp||0)/900));
+  const drawTap=(x,top,height)=>{
+    ctx.strokeStyle=c.line;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,top-18);ctx.stroke();
+    ctx.fillStyle=c.accent;ctx.globalAlpha=.18;ctx.fillRect(x-7,top-18-height,14,height);ctx.globalAlpha=1;
+    ctx.strokeStyle=c.accent;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-7,top-18-height);ctx.lineTo(x+7,top-18-height);ctx.stroke();
+  };
+  drawTap(x0+70, cy-r1, 10);
+  drawTap(xm, cy-r2, hcol);
+  ctx.fillStyle=c.muted;ctx.font='14px Raleway,sans-serif';ctx.textAlign='center';
+  ctx.fillText('Δp = '+fmt(r.dp,0)+' Pa', xm, cy+r1+42);
+  ctx.fillText('V₂ = '+fmt(r.V2,2)+' m/s', xm, cy+r1+64);
+}
+function drawPipe(p,r,c){
+  const w=cv.width,h=cv.height;
+  const cy=h*0.38, x0=70, x1=w-70;
+  ctx.strokeStyle=c.line;ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(x0,cy-34);ctx.lineTo(x1,cy-34);ctx.moveTo(x0,cy+34);ctx.lineTo(x1,cy+34);ctx.stroke();
+  ctx.fillStyle=c.cool;
+  for(let i=0;i<22;i++){
+    const t=((i/22)+phase*1.6)%1, x=x0+t*(x1-x0);
+    ctx.beginPath();ctx.arc(x,cy-14+((i%3)*14),3,0,7);ctx.fill();
+  }
+  // Moody-style log-log plot
+  const px0=90, py0=h-70, pw=w-200, ph=h*0.42;
+  ctx.strokeStyle=c.line;ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(px0,py0);ctx.lineTo(px0+pw,py0);ctx.moveTo(px0,py0);ctx.lineTo(px0,py0-ph);ctx.stroke();
+  ctx.strokeStyle=c.accent;ctx.lineWidth=2.4;ctx.beginPath();
+  for(let i=0;i<=120;i++){
+    const Re=Math.pow(10,3+ (i/120)*4); // 1e3..1e7
+    const f= Re<2300? 64/Re : colebrook(Re, Math.max(p.eps/1000/p.D,1e-6));
+    const X=px0+(Math.log10(Re)-3)/4*pw;
+    const Y=py0-(Math.log10(f)+3)/1.6*ph;
+    i?ctx.lineTo(X,Y):ctx.moveTo(X,Y);
+  }
+  ctx.stroke();
+  const Re=r.Re, f=r.f;
+  if(isFinite(Re)&&Re>0){
+    const X=px0+Math.max(0,Math.min(1,(Math.log10(Re)-3)/4))*pw;
+    const Y=py0-Math.max(0,Math.min(1,(Math.log10(f)+3)/1.6))*ph;
+    ctx.fillStyle=c.accent;ctx.beginPath();ctx.arc(X,Y,6,0,7);ctx.fill();
+    ctx.strokeStyle=c.accent;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(X,py0);ctx.lineTo(X,Y);ctx.lineTo(px0,Y);ctx.stroke();ctx.setLineDash([]);
+  }
+  ctx.fillStyle=c.muted;ctx.font='12px Raleway,sans-serif';ctx.textAlign='center';
+  ctx.fillText('Re',px0+pw/2,py0+22); ctx.textAlign='right'; ctx.fillText('f',px0-10,py0-ph+10);
+  ctx.textAlign='left';ctx.fillText(Re<2300?'laminar':'turbulent',px0+8,py0-ph+16);
+}
+function drawTank(p,r,c){
+  const w=cv.width,h=cv.height;
+  const tw=180, th=300, tx=w*0.28, ty=70;
+  const level = 1 - ((phase*0.14)%1);   // monotonic drain, then refills
+  ctx.strokeStyle=c.line;ctx.lineWidth=3;ctx.strokeRect(tx,ty,tw,th);
+  const wl=th*0.92*level;
+  ctx.fillStyle=c.cool;ctx.globalAlpha=.22;ctx.fillRect(tx+3,ty+th-wl,tw-6,wl);ctx.globalAlpha=1;
+  ctx.strokeStyle=c.cool;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(tx+3,ty+th-wl);ctx.lineTo(tx+tw-3,ty+th-wl);ctx.stroke();
+  // orifice + jet
+  const ox=tx+tw/2, oy=ty+th;
+  const V=r.V||0, scale=Math.min(1, V/8);
+  ctx.strokeStyle=c.accent;ctx.lineWidth=3;ctx.beginPath();
+  for(let i=0;i<=40;i++){
+    const t=i/40, x=ox+t*160*scale, y=oy+ (t*t)*160*scale*0.9;
+    i?ctx.lineTo(x,y):ctx.moveTo(x,y);
+  }
+  ctx.stroke();
+  ctx.fillStyle=c.muted;ctx.font='13px Raleway,sans-serif';ctx.textAlign='left';
+  ctx.fillText('V = '+fmt(r.V,2)+' m/s', ox+30, oy+130);
+  ctx.fillText('t = '+fmt(r.t,0)+' s', ox+30, oy+152);
+}
+function drawPump(p,r,c){
+  const w=cv.width,h=cv.height;
+  const x0=90, y0=h-70, pw=w-180, ph=h-140;
+  ctx.strokeStyle=c.line;ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0+pw,y0);ctx.moveTo(x0,y0);ctx.lineTo(x0,y0-ph);ctx.stroke();
+  const Qmax=Math.sqrt(Math.max(p.H0,1)/(p.a))*1.6;
+  const Hmax=Math.max(p.H0,p.Hs)+5;
+  const X=q=>x0+q/Qmax*pw, Y=H=>y0-H/Hmax*ph;
+  ctx.strokeStyle=c.cool;ctx.lineWidth=2.6;ctx.beginPath();
+  for(let i=0;i<=80;i++){const q=Qmax*i/80;const H=p.H0-p.a*q*q;i?ctx.lineTo(X(q),Y(Math.max(H,0))):ctx.moveTo(X(q),Y(Math.max(H,0)));}
+  ctx.stroke();
+  ctx.strokeStyle=c.muted;ctx.lineWidth=2;ctx.setLineDash([6,5]);ctx.beginPath();
+  for(let i=0;i<=80;i++){const q=Qmax*i/80;const H=p.Hs+p.b*q*q;i?ctx.lineTo(X(q),Y(H)):ctx.moveTo(X(q),Y(H));}
+  ctx.stroke();ctx.setLineDash([]);
+  if(isFinite(r.Qs)){
+    ctx.fillStyle=c.accent;ctx.beginPath();ctx.arc(X(r.Qs),Y(r.H),7,0,7);ctx.fill();
+    ctx.strokeStyle=c.accent;ctx.setLineDash([4,4]);
+    ctx.beginPath();ctx.moveTo(X(r.Qs),y0);ctx.lineTo(X(r.Qs),Y(r.H));ctx.lineTo(x0,Y(r.H));ctx.stroke();ctx.setLineDash([]);
+  }
+  ctx.fillStyle=c.muted;ctx.font='12px Raleway,sans-serif';ctx.textAlign='center';ctx.fillText('Q (m³/s)',x0+pw/2,y0+24);
+  ctx.textAlign='left';ctx.fillText('H (m)',x0-46,y0-ph-8);
+}
+function drawBL(p,r,c){
+  const w=cv.width,h=cv.height;
+  const x0=80, y0=h*0.62, x1=w-80;
+  ctx.strokeStyle=c.line;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y0);ctx.stroke();
+  const RexEnd=p.rho*p.U*(p.x)/p.mu;
+  const maxD=Math.min(90, 30+Math.log10(Math.max(RexEnd,10))*12);
+  ctx.beginPath();ctx.moveTo(x0,y0);
+  for(let i=0;i<=120;i++){
+    const t=i/120, x=p.x*t, Rex=p.rho*p.U*x/p.mu;
+    const d= Rex<5e5 ? 5*x/Math.sqrt(Math.max(Rex,1e-9)) : 0.37*x/Math.pow(Rex,0.2);
+    const scale= d/Math.max(5*p.x/Math.sqrt(Math.max(RexEnd,1e-9)),1e-9);
+    ctx.lineTo(x0+t*(x1-x0), y0-Math.min(maxD, d*(maxD/Math.max(5*p.x/Math.sqrt(Math.max(RexEnd,1e-9)),1e-9))));
+  }
+  ctx.lineTo(x1,y0);ctx.closePath();
+  ctx.fillStyle=c.cool;ctx.globalAlpha=.22;ctx.fill();ctx.globalAlpha=1;
+  ctx.strokeStyle=c.cool;ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle=c.muted;ctx.font='13px Raleway,sans-serif';ctx.textAlign='left';
+  ctx.fillText('δ = '+(r.delta*1000).toFixed(2)+' mm', x0+14, y0-maxD-18);
+  ctx.fillText('Re_x = '+fmt(r.Rex,0), x0+14, y0-maxD-38);
+  arrow(x0+40,y0+70,x0+140,y0+70,c.muted);
+  ctx.fillStyle=c.muted;ctx.fillText('U = '+p.U+' m/s', x0+40, y0+96);
+}
+
+/* ---------- UI ---------- */
+const tabsEl=document.getElementById('tabs'), ctlEl=document.getElementById('controls'),
+      roEl=document.getElementById('readouts'), eqEl=document.getElementById('eq'), noteEl=document.getElementById('note');
+
+function buildTabs(){
+  tabsEl.innerHTML='';
+  EXPS.forEach((e,i)=>{
+    const b=document.createElement('button');
+    b.className='tab'; b.textContent=T[state.lang].exps[i];
+    b.setAttribute('aria-selected', i===state.exp);
+    b.onclick=()=>{state.exp=i; renderAll();};
+    tabsEl.appendChild(b);
+  });
+}
+function buildControls(){
+  const e=EXPS[state.exp], p=state.v[e.key];
+  ctlEl.innerHTML='';
+  e.sliders.forEach(([k,min,max,step])=>{
+    const d=document.createElement('div'); d.className='ctl';
+    const val = p[k];
+    d.innerHTML=`<label><span>${T[state.lang].inputs[k]}</span><b>${fmt(val, k==='mu'||k==='eps'?4:3)}</b></label>
+      <input type="range" min="${min}" max="${max}" step="${step}" value="${val}">`;
+    const input=d.querySelector('input'), out=d.querySelector('b');
+    input.oninput=()=>{p[k]=parseFloat(input.value); out.textContent=fmt(p[k], k==='mu'||k==='eps'?4:3); renderAll(true);};
+    ctlEl.appendChild(d);
+  });
+}
+function renderAll(keepControls){
+  const e=EXPS[state.exp], p=state.v[e.key];
+  const r=e.compute(p);
+  if(!keepControls) buildControls();
+  roEl.innerHTML='';
+  e.outs.forEach(([k,unit])=>{
+    let v=r[k];
+    if(k==='regime') v = (r.turb? (state.lang==='ar'?'مضطرب':'turbulent') : (state.lang==='ar'?'طبقية':'laminar'));
+    else if(k==='delta') v = (v*1000).toFixed(2)+' mm';
+    else if(k==='Pshaft') v = (v/1000).toFixed(2)+' kW';
+    else v = fmt(v, 3)+(unit?(' '+unit):'');
+    const d=document.createElement('div'); d.className='ro';
+    d.innerHTML=`<span>${T[state.lang].out[k]||k}</span><b dir="ltr">${v}</b>`;
+    roEl.appendChild(d);
+  });
+  eqEl.textContent=T[state.lang].eq[state.exp];
+  noteEl.textContent=T[state.lang].notes[state.exp];
+  draw();
+}
+function draw(){
+  const e=EXPS[state.exp], p=state.v[e.key], c=colors(), r=e.compute(p);
+  grid(c); e.draw(p,r,c);
+}
+function applyLang(){
+  document.documentElement.lang=state.lang;
+  document.documentElement.dir = state.lang==='ar' ? 'rtl':'ltr';
+  document.getElementById('labTitle').textContent=T[state.lang].title;
+  document.getElementById('labSub').textContent=T[state.lang].sub;
+  document.getElementById('footLeft').textContent=T[state.lang].footL;
+  document.getElementById('footRight').textContent=T[state.lang].footR;
+  document.getElementById('langBtn').textContent = state.lang==='ar' ? 'EN' : 'ع';
+  buildTabs(); buildControls(); renderAll(true);
+}
+function applyTheme(){
+  document.documentElement.dataset.theme=state.theme;
+  document.getElementById('themeBtn').textContent = state.theme==='light' ? '☾' : '☀';
+  draw();
+}
+document.getElementById('themeBtn').onclick=()=>{state.theme = state.theme==='light'?'dark':'light'; applyTheme();};
+document.getElementById('langBtn').onclick=()=>{state.lang = state.lang==='ar'?'en':'ar'; applyLang();};
+
+EXPS.forEach(e=>{ state.v[e.key]={...e.defaults}; });
+if(location.hash){const n=parseInt(location.hash.slice(1),10); if(n>=0&&n<EXPS.length) state.exp=n;}
+buildTabs(); buildControls(); renderAll(true); applyTheme();
+window.addEventListener('hashchange',()=>{const n=parseInt(location.hash.slice(1),10); if(n>=0&&n<EXPS.length){state.exp=n; renderAll();}});
+
+function loop(){ phase+=0.012; if(EXPS[state.exp].key!=='pump'&&EXPS[state.exp].key!=='bl') draw(); requestAnimationFrame(loop); }
+loop();
+</script>
+</body>
+</html>
